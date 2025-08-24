@@ -65,13 +65,9 @@ class ControllerCore(QObject):
             return
 
         # 创建不同 worker 对象
-        if name == "camera_1":
-            worker = self.t_camera_1
 
-        elif name == "camera_2":
-            worker = self.t_camera_2
 
-        elif name == "monitor_conn":
+        if name == "monitor_conn":
             worker = self.t_monitor_conn
 
         elif name == "mqtt_conn":
@@ -104,9 +100,9 @@ class ControllerCore(QObject):
         worker.stop()  # 自定义的退出逻辑
         thread.quit()
 
-        # if not thread.wait(1000):  # 等待1秒
-        #     print(f"强制终止线程 {name}")
-        #     thread.terminate()  # 最后手段（慎用）
+        if not thread.wait(1000):  # 等待1秒
+            print(f"强制终止线程 {name}")
+            thread.terminate()  # 最后手段（慎用）
 
         del self.dict_thread_pool[name]
 
@@ -126,4 +122,5 @@ class ControllerCore(QObject):
 
         # self.lb_disp_navi_time.setText(time_str)
         # self.lb_disp_navi_date.setText(date_str)
+
 

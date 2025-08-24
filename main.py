@@ -5,6 +5,7 @@ from PyQt5.QtCore import QThreadPool, QDateTime, Qt
 from PyQt5.QtWidgets import QApplication, QMainWindow, QVBoxLayout, QMessageBox
 
 from controllers.controller_core import ControllerCore
+from pages.page_database import PageDatabase
 
 from ui.main_frame_ui import Ui_MainWindow
 
@@ -26,6 +27,8 @@ pages
 from pages.page_home import PageHome
 from pages.page_about import PageAbout
 from pages.page_database import PageDatabase
+
+
 
 
 
@@ -79,7 +82,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         # 初始化主框架下各个页面
         self.pages = {
             "page_home": PageHome(),
-            "page_about": PageAbout(),
+            "page_about":PageAbout(),
             "page_data":PageDatabase(),
             # ...
         }
@@ -102,6 +105,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.pb_navi_home.clicked.connect(lambda: self.stackedWidget.setCurrentIndex(0))
         self.pb_navi_about.clicked.connect(lambda: self.stackedWidget.setCurrentIndex(1))
         self.pb_navi_homework.clicked.connect(lambda: self.stackedWidget.setCurrentIndex(2))
+
         self.pb_quit.clicked.connect(self.closeEvent)
 
         self.pb_navi_home.setChecked(True)
@@ -120,7 +124,6 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             if "mqtt_conn" in self.controllers["ctrl_core"].dict_thread_pool:
                 if self.controllers["ctrl_core"].dict_thread_pool["mqtt_conn"]["thread"].isRunning():
                     self.controllers["ctrl_core"].thread_stop("mqtt_conn")
-
 
             app = QApplication.instance()
             app.quit()
