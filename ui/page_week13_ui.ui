@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>Form</class>
+ <widget class="QWidget" name="Form">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1137</width>
+    <height>791</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true"/>
+  </property>
+  <layout class="QHBoxLayout" name="horizontalLayout">
+   <item>
+    <widget class="QFrame" name="frame">
+     <property name="styleSheet">
+      <string notr="true">/* ==== 全局基础样式 ==== */
+QWidget {
+    background-color: #f8f8f8;
+    font-family: &quot;Microsoft YaHei&quot;;
+    font-size: 14px;
+    color: #333;
+}
+QLabel {
+    font-size: 26px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+QPushButton#sharpButton {
+    background-color: #FF5722;           /* 活力橙 */
+    color: white;
+    border: 2px solid #E64A19;           /* 深橙边框 */
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+/* 鼠标悬停：亮红色背景 + 黑色字体 */
+QPushButton#sharpButton:hover {
+    background-color: #FF3D00;           /* 鲜红偏亮，视觉冲击强 */
+    color: black;
+    border: 2px solid #D32F2F;
+}
+
+/* 按下状态：深酒红 + 灰白字 */
+QPushButton#sharpButton:pressed {
+    background-color: #B71C1C;           /* 非常深的红褐色，像按下去了 */
+    color: #f0f0f0;
+    border: 2px solid #7f0000;
+}
+
+/* 禁用：统一淡灰色，突出非交互性 */
+QPushButton#sharpButton:disabled {
+    background-color: #dddddd;
+    color: #999999;
+    border: 2px dashed #bbbbbb;
+}
+
+
+
+/* ==== 普通 QPushButton 样式 ==== */
+QPushButton {
+    background-color: #ffffff;
+    border: 2px solid #ccc;
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: #333;
+}
+
+QPushButton:hover {
+    border: 2px solid #4CAF50;
+    background-color: #f1f1f1;
+}
+
+QPushButton:pressed {
+    background-color: #e0e0e0;
+    border-color: #4CAF50;
+}
+
+QPushButton:disabled {
+    background-color: #eeeeee;
+    color: #999;
+    border: 2px dashed #ccc;
+}
+
+
+
+/* ==== QLineEdit 输入框样式 ==== */
+QLineEdit {
+    border: 2px solid #ccc;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background-color: white;
+    color: #333;
+}
+
+QLineEdit:focus {
+    border: 2px solid #4CAF50;
+    background-color: #ffffff;
+}
+
+QLineEdit:disabled {
+    background-color: #eeeeee;
+    color: #999;
+}
+
+QLineEdit::placeholder {
+    color: #aaa;
+}
+</string>
+     </property>
+     <property name="frameShape">
+      <enum>QFrame::StyledPanel</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Raised</enum>
+     </property>
+     <widget class="QPushButton" name="pushButton">
+      <property name="geometry">
+       <rect>
+        <x>140</x>
+        <y>180</y>
+        <width>161</width>
+        <height>101</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>PushButton</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="lineEdit">
+      <property name="geometry">
+       <rect>
+        <x>80</x>
+        <y>330</y>
+        <width>241</width>
+        <height>81</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QLabel" name="label">
+      <property name="geometry">
+       <rect>
+        <x>90</x>
+        <y>60</y>
+        <width>281</width>
+        <height>41</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>使用了样式的控件</string>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="sharpButton">
+      <property name="geometry">
+       <rect>
+        <x>130</x>
+        <y>460</y>
+        <width>171</width>
+        <height>101</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>PushButton</string>
+      </property>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="frame_2">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="frameShape">
+      <enum>QFrame::StyledPanel</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Raised</enum>
+     </property>
+     <widget class="QPushButton" name="pushButton_2">
+      <property name="geometry">
+       <rect>
+        <x>120</x>
+        <y>80</y>
+        <width>181</width>
+        <height>101</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>PushButton</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="lineEdit_2">
+      <property name="geometry">
+       <rect>
+        <x>100</x>
+        <y>210</y>
+        <width>241</width>
+        <height>71</height>
+       </rect>
+      </property>
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+     </widget>
+     <widget class="QLabel" name="label_2">
+      <property name="geometry">
+       <rect>
+        <x>60</x>
+        <y>10</y>
+        <width>331</width>
+        <height>71</height>
+       </rect>
+      </property>
+      <property name="font">
+       <font>
+        <pointsize>20</pointsize>
+        <weight>75</weight>
+        <bold>true</bold>
+       </font>
+      </property>
+      <property name="text">
+       <string>没有使用样式的控件</string>
+      </property>
+     </widget>
+     <widget class="QFrame" name="frame_3">
+      <property name="geometry">
+       <rect>
+        <x>20</x>
+        <y>390</y>
+        <width>401</width>
+        <height>131</height>
+       </rect>
+      </property>
+      <property name="frameShape">
+       <enum>QFrame::StyledPanel</enum>
+      </property>
+      <property name="frameShadow">
+       <enum>QFrame::Raised</enum>
+      </property>
+      <layout class="QHBoxLayout" name="horizontalLayout_2">
+       <item>
+        <widget class="QPushButton" name="pushButton_3">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="text">
+          <string>PushButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="pushButton_4">
+         <property name="text">
+          <string>PushButton</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="pushButton_5">
+         <property name="text">
+          <string>PushButton</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

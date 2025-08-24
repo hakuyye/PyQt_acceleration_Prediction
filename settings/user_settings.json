@@ -1,0 +1,85 @@
+{
+    "page_power": {
+        "voltage_input": 140.0,
+        "current_input": 7.0
+    },
+    "page_e1682": {
+        "freq_value_input": 50000
+    },
+    "page_test": {
+        "min_distance": 1,
+        "max_distance": 5,
+        "min_amplitude": 0.004,
+        "min_peak_value": 0.001,
+        "threshold_minor": 0.01,
+        "threshold_major": 0.02,
+        "list_rgb_color_critical": [
+            233,
+            1,
+            1
+        ],
+        "list_rgb_color_major": [
+            81,
+            80,
+            80
+        ],
+        "list_rgb_color_minor": [
+            28,
+            122,
+            108
+        ],
+        "dect_win_start_index": 700,
+        "dect_win_size": 10,
+        "display_dect_win": true
+    },
+    "page_inspect": {
+        "chn0_data_source": "DAQ_AIN0",
+        "chn1_data_source": "DAQ_AIN1",
+        "chn2_data_source": "DAQ_AIN4",
+        "chn3_data_source": "DAQ_AIN5",
+        "default_path": "D:/data_export/df_ex",
+        "default_index": 7,
+        "default_y_range": 0.02,
+        "dect_win_start_index": 850,
+        "dect_win_size": 10,
+        "disp_y_label": true,
+        "display_dect_win": true,
+        "plot_background_color1": "#F6F7FB",
+        "plot_background_color2": "#FFFFFF",
+        "curve_color_blue": "#0066CC",
+        "curve_color_black": "#000000",
+        "list_rgb_color_critical": [
+            245,
+            1,
+            5
+        ],
+        "list_rgb_color_major": [
+            255,
+            132,
+            2
+        ],
+        "list_rgb_color_minor": [
+            11,
+            148,
+            242
+        ],
+        "list_rgb_color_label_ref_line": [
+            255,
+            255,
+            255
+        ],
+        "min_pk_x_distance": 1,
+        "max_pk_x_distance": 5,
+        "min_pk_pk": 0.004,
+        "min_pk_y_offset": 0.001,
+        "threshold_minor": 0.01,
+        "threshold_major": 0.02
+    },
+    "page_data_man": {
+        "type": "QSQLITE",
+        "name": "D:\\pycharm_projs\\drill_pipe_online_ndt_2024.9\\database\\inspect_database_20250430",
+        "host": "",
+        "user": "",
+        "password": ""
+    }
+}
