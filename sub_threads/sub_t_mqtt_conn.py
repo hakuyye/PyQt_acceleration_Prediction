@@ -41,7 +41,6 @@ class ThreadMqttConn(QObject):
         self.is_paused = False
 
     def stop(self):
-        print("Stop MQTT=================")
         self.is_running = False
         self.stop_mqtt()
 
@@ -51,7 +50,6 @@ class ThreadMqttConn(QObject):
         self.client = self.connect_mqtt()
         if self.client:
             self.client.loop_start()  # 启动网络循环
-        print("running......................")
 
         while self.is_running:
 
@@ -113,15 +111,12 @@ class ThreadMqttConn(QObject):
 
     def stop_mqtt(self):
         """停止MQTT连接"""
-
         if self.client:
             try:
                 # 先取消订阅所有主题（可选）
                 self.client.unsubscribe(self.topic)
-
                 # 断开连接
                 self.client.disconnect()
-
                 # 停止网络循环
                 self.client.loop_stop()
 
