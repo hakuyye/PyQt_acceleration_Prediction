@@ -56,7 +56,7 @@ class ThreadMqttConn(QObject):
             while self.is_paused:#线程挂起
                 time.sleep(0)
 
-            time.sleep(1)  # 保持线程运行
+            time.sleep(0.01)  # 保持线程运行
 
         print("MQTT线程已停止")
         self.finished.emit()
@@ -139,7 +139,7 @@ class ThreadMqttConn(QObject):
     def on_message(self, client, userdata, msg):
         self.data=msg.payload.decode()
         print(f"收到消息: {msg.topic} - {self.data}")
-        # self.sensor_data_json.emit(self.data)
+        self.sensor_data_json.emit(self.data)
 
     def on_disconnect(self, client, userdata, rc):
         if rc != 0:
