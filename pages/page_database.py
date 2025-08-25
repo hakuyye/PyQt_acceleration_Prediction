@@ -19,7 +19,7 @@ from PyQt5.QtCore import QObject, pyqtSignal, QThread, Qt, pyqtSlot, QTimer, QRu
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QGraphicsRectItem, QFileDialog, QMessageBox, QGridLayout, QGroupBox, \
     QLabel, QHeaderView, QCheckBox
 
-from test import extract_features
+# from test import extract_features
 from ui.page_database import Ui_Form
 from utils.global_state import GlobalState
 import serial.tools.list_ports
@@ -28,7 +28,7 @@ import pyqtgraph as pg
 import numpy as np
 from html import escape
 import pandas as pd
-
+from openpyxl import Workbook
 
 
 #跨模块信号
@@ -117,6 +117,12 @@ class PageDatabase(QWidget):
         self.ui.pushButton_stop_2.clicked.connect(self.close_serial)
         self.ui.pushButton_out_2.clicked.connect(self.export_data)
         self.ui.comboBox_7.currentIndexChanged.connect(self.onSelectionChanged)
+
+        self.ui.pushButton_model.clicked.connect(self.load_model)
+        self.ui.pushButton_start.clicked.connect()
+        self.ui.pushButton_stop.clicked.connect()
+        self.ui.pushButton_pause.clicked.connect()
+
         pass
 
     def init_database(self):
@@ -315,37 +321,80 @@ class PageDatabase(QWidget):
 
         pass
 
+    # def export_data(self):
+    #     output_file = "products.xlsx"
+    #     if not self.db.open():
+    #         print("无法连接数据库！")
+    #         return False
+    #         # 使用 QSqlTableModel 获取数据
+    #
+    #     self.model.select()
+    #
+    #     # 将数据提取到列表
+    #     data = []
+    #     for row in range(self.model.rowCount()):
+    #         row_data = []
+    #         for column in range(self.model.columnCount()):
+    #             item = self.model.data(self.model.index(row, column))
+    #             if isinstance(item, (int, float)) and len(str(item)) > 10:
+    #                 # 对于长数字，存储为字符串前缀（Excel会识别为文本）
+    #                 item = f"{str(item)}"
+    #             row_data.append(item)
+    #         data.append(row_data)
+    #
+    #     # 获取列名
+    #     column_names = [self.model.headerData(i, 1) for i in range(self.model.columnCount())]
+    #
+    #     # 转换为 pandas DataFrame 并导出 Excel
+    #     df = pd.DataFrame(data, columns=column_names)
+    #     df.to_excel(output_file, index=False)
+    #
+    #     self.db.close()
+    #     return True
+    #     pass
+
     def export_data(self):
         output_file = "products.xlsx"
         if not self.db.open():
             print("无法连接数据库！")
             return False
-            # 使用 QSqlTableModel 获取数据
 
-        self.model.select()
+        try:
+            # 方法1：使用QSqlQuery直接查询所有数据（推荐）
+            query = QSqlQuery(self.db)
+            query.exec_("SELECT * FROM products")  # 替换为你的表名
 
-        # 将数据提取到列表
-        data = []
-        for row in range(self.model.rowCount()):
-            row_data = []
-            for column in range(self.model.columnCount()):
-                item = self.model.data(self.model.index(row, column))
-                if isinstance(item, (int, float)) and len(str(item)) > 10:
-                    # 对于长数字，存储为字符串前缀（Excel会识别为文本）
-                    item = f"{str(item)}"
-                row_data.append(item)
-            data.append(row_data)
+            # 获取列名
+            record = query.record()
+            column_names = [record.fieldName(i) for i in range(record.count())]
 
-        # 获取列名
-        column_names = [self.model.headerData(i, 1) for i in range(self.model.columnCount())]
+            # 提取所有数据
+            data = []
+            while query.next():
+                row_data = []
+                for i in range(record.count()):
+                    item = query.value(i)
+                    # 处理长数字和大文本
+                    if isinstance(item, (int, float)) and len(str(item)) > 10:
+                        item = f"'{item}"  # 添加单引号前缀，Excel会识别为文本
+                    elif isinstance(item, str) and len(item) > 32767:
+                        item = item[:32700] + "..."  # 截断超长文本
+                    row_data.append(item)
+                data.append(row_data)
 
-        # 转换为 pandas DataFrame 并导出 Excel
-        df = pd.DataFrame(data, columns=column_names)
-        df.to_excel(output_file, index=False)
+            # 转换为DataFrame并导出
+            df = pd.DataFrame(data, columns=column_names)
+            df.to_excel(output_file, index=False, engine='openpyxl')
 
-        self.db.close()
-        return True
-        pass
+            print(f"成功导出 {len(data)} 条记录到 {output_file}")
+            return True
+
+        except Exception as e:
+            print(f"导出失败: {e}")
+            return False
+
+        finally:
+            self.db.close()
 
     def collect_data(self,mqtt_data):
         # self.array
@@ -496,24 +545,113 @@ class PageDatabase(QWidget):
             return rate
         return None
 
-    def predict_realtime(self,acc_data):
+
+
+    def load_model(self,model_path):
+        # 加载模型
+        try:
+            model_data = joblib.load(model_path)
+            self.__gs.model.ex_model = model_data['model']
+            self.__gs.model.scaler = model_data['scaler']
+            self.__gs.model.label_encoder = model_data['label_encoder']
+            self.__gs.model.feature_columns = model_data['feature_columns']
+            self.__gs.model.moael_loaded=True
+        except Exception as e:
+            self.__gs.model.moael_loaded = False
+            raise ValueError(f"加载模型失败: {str(e)}")
+
+    def predict_new_data(self, new_data):
         """
-        输入: 实时加速度数据 [[x1, y1, z1], [x2, y2, z2], ...] (长度=window_size)
-        输出: 动作标签（字符串）
+        使用训练好的模型预测新数据
+
+        参数:
+        model_path: 模型文件路径(.pkl)
+        new_data: 新数据DataFrame，需要包含x_acc, y_acc, z_acc, created_at列
+
+        返回:
+        预测结果和概率
         """
-        acc_data = np.array(acc_data)
-        # 加载模型（在应用中）
-        loaded_model = joblib.load('rf_model.pkl')
-        loaded_scaler = joblib.load('scaler.pkl')
-        loaded_encoder = joblib.load('label_encoder.pkl')
-        # 提取特征并标准化
-        features = np.array([list(extract_features(acc_data).values())])
-        features_scaled = loaded_scaler.transform(features)
+        # 复制数据以避免修改原始数据
+        data = new_data.copy()# ===================================子线程---采集数据，实时分析
+
+        # 预处理新数据（与训练时相同的步骤）
+        # 处理时间戳
+        data['created_at'] = pd.to_numeric(data['created_at'].str.replace("'", ""), errors='coerce')
+
+        # 创建时间特征
+        data['datetime'] = pd.to_datetime(data['created_at'], unit='ms')
+        data['hour'] = data['datetime'].dt.hour
+        data['minute'] = data['datetime'].dt.minute
+        data['second'] = data['datetime'].dt.second
+
+        # 计算时间差（以秒为单位）
+        data['time_diff'] = data['created_at'].diff().fillna(0) / 1000  # 转换为秒
+
+        # 计算加速度的统计特征
+        data['acc_magnitude'] = np.sqrt(data['x_acc'] ** 2 + data['y_acc'] ** 2 + data['z_acc'] ** 2)
+
+        # 创建滚动窗口特征
+        window_size = 5
+        for col in ['x_acc', 'y_acc', 'z_acc', 'acc_magnitude']:
+            data[f'{col}_mean'] = data[col].rolling(window=window_size).mean()
+            data[f'{col}_std'] = data[col].rolling(window=window_size).std()
+            data[f'{col}_max'] = data[col].rolling(window=window_size).max()
+            data[f'{col}_min'] = data[col].rolling(window=window_size).min()
+
+        # 填充滚动窗口产生的NaN值
+        data = data.fillna(method='bfill')
+
+        # 确保所有必要的特征列都存在
+        missing_cols = set(self.feature_columns) - set(data.columns)
+        for col in missing_cols:
+            data[col] = 0  # 添加缺失的特征列并填充默认值
+
+        # 选择正确的特征列
+        X_new = data[self.feature_columns]
+
+        # 标准化
+        X_new_scaled = self.scaler.transform(X_new)
 
         # 预测
-        pred = loaded_model.predict(features_scaled)
-        return loaded_encoder.inverse_transform(pred)[0]
+        predictions_encoded = self.model.predict(X_new_scaled)
+        predictions = self.label_encoder.inverse_transform(predictions_encoded)
 
-    # 模拟实时数据（假设最新50个点）
-    # latest_data = np.array([[1.7, -5.8, 8.8], [1.3, -6.3, 6.7], ...])  # 形状需为 (50, 3)
-    # print("预测动作:", predict_realtime(latest_data))
+        # 预测概率
+        probabilities = self.model.predict_proba(X_new_scaled)
+
+        # 创建包含预测结果的DataFrame
+        result_df = data.copy()
+        result_df['predicted_label'] = predictions
+
+        # 添加每个类别的概率
+        for i, class_name in enumerate(self.label_encoder.classes_):
+            result_df[f'prob_{class_name}'] = probabilities[:, i]
+
+        return result_df
+
+    # 示例：如何使用预测函数
+    # if __name__ == "__main__":
+    #     # 创建示例新数据（在实际应用中，这应该来自您的传感器或Excel文件）
+    #     new_data = pd.DataFrame({
+    #         'id': [1501, 1502, 1503],
+    #         'x_acc': [0.5, 1.2, 0.8],
+    #         'y_acc': [1.5, 0.7, 1.1],
+    #         'z_acc': [10.1, 9.8, 10.2],
+    #         'created_at': ["'1756037600811", "'1756037601117", "'1756037601690"]
+    #     })
+    #
+    #     # 使用模型进行预测
+    #     try:
+    #             results = predict_new_data("trained_model.pkl", new_data)
+    #         print("预测结果:")
+    #         print(results[['id', 'x_acc', 'y_acc', 'z_acc', 'predicted_label']])
+    #
+    #         # 显示每个样本的预测概率
+    #         print("\n详细概率:")
+    #         for idx, row in results.iterrows():
+    #             print(f"\n样本 {row['id']} 的预测概率:")
+    #             for label in ['静止', '走路', '跑步', '下蹲', '上楼', '下楼']:
+    #                 if f'prob_{label}' in row:
+    #                     print(f"  {label}: {row[f'prob_{label}']:.4f}")
+    #     except Exception as e:
+    #         print(f"预测过程中出错: {str(e)}")
