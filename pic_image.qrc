@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="pic">
+    <file>image/pause.png</file>
+    <file>image/start.png</file>
+    <file>image/stop.png</file>
+  </qresource>
+</RCC>
