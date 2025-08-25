@@ -2,6 +2,8 @@ from PyQt5.QtCore import QObject, pyqtSignal, pyqtSlot, QDateTime, QThread
 
 from sub_threads.sub_t_monitoring_conn import ThreadMonitoringConn
 from sub_threads.sub_t_mqtt_conn import ThreadMqttConn
+from sub_threads.sub_t_model_conn import ThreadModelConn
+
 from utils.global_state import GlobalState
 from utils.config_manager import ConfigManager
 from hal.hardware_manager import HardwareManager
@@ -49,6 +51,7 @@ class ControllerCore(QObject):
         '''
         self.t_monitor_conn = ThreadMonitoringConn()#线程
         self.t_mqtt_conn = ThreadMqttConn()
+        self.t_model_conn = ThreadModelConn()
 
     # 加载文件中的用户设置
     def __restore_settings(self):
@@ -72,6 +75,10 @@ class ControllerCore(QObject):
 
         elif name == "mqtt_conn":
             worker = self.t_mqtt_conn
+
+        elif name == "model_conn":
+            worker = self.t_model_conn
+
         else:
             print(f"Unknown thread name: {name}")
             return
@@ -124,3 +131,50 @@ class ControllerCore(QObject):
         # self.lb_disp_navi_date.setText(date_str)
 
 
+    def start_model_thread(self):
+        self.thread_start("model_conn")#开启线程
+
+    def start_anasys_thread(self):
+        self.t_model_conn.resume()
+
+    def stop_anasys_thread(self):
+        self.t_model_conn.pause()
+
+    def pause_anasys_thread(self):
+        self.t_model_conn.pause()
+
+    def reconnectMqtt(self):
+
+        #有问题-----！！！！！！！！！！！！！！！！！！！！！！
+        # self.thread_stop("mqtt_conn")
+        # self.t_mqtt_conn = ThreadMqttConn()
+        # self.thread_start("mqtt_conn")  # 开启线程
+        # 如果已有worker在运行，先停止它
+        worker=self.dict_thread_pool["mqtt_conn"]["worker"]
+        thread=self.dict_thread_pool["mqtt_conn"]["thread"]
+        if hasattr(self, 'worker') and worker:
+            worker.resume()
+            worker.stop()
+            # 断开旧的信号连接
+            try:
+                thread.started.disconnect()
+                worker.finished.disconnect()
+                worker.progress.disconnect()
+                print("-=-=-=-=-=-=ok=-=-=-=-=-=-=-=")
+            except:
+                print("-=-=-=-=-=-=no=-=-=-=-=-=-=-=")
+                pass
+
+        # 创建新的worker
+        worker = self.t_mqtt_conn
+        worker.moveToThread(thread)
+
+        # 连接信号
+        thread.started.connect(worker.run)
+        worker.finished.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+
+        # 触发started信号来运行worker
+        thread.start()
+        print("开始执行新的run方法")

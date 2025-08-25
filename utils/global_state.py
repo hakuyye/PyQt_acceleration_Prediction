@@ -8,11 +8,23 @@ import os
 
 import numpy as np
 import queue
+class Mqtt:
+    def __init__(self):
+        self.mqtt_connect=False
+        self.data_cache_300= {
+            'create_at':[0.0]*300,
+            'x_acc': [0.0] * 300,
+            'y_acc': [0.0] * 300,
+            'z_acc': [0.0] * 300,
+
+        }
+
 
 class Model:
     def __init__(self):
         #模型是否加载完成
         self.moael_loaded=False
+        self.start_predict = False
         #导入模型
         self.ex_model = None
         self.scaler = None
@@ -38,6 +50,7 @@ class GlobalState:
             # 初始化全局状态
             cls._instance.model = Model()
             cls._instance.common = Common()
+            cls._instance.mqtt = Mqtt()
 
 
         return cls._instance

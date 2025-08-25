@@ -30,7 +30,14 @@ class SignalsController:
 
         self.controllers["ctrl_core"].t_mqtt_conn.sensor_data_json.connect(self.pages["page_data"].collect_data)
 
+        self.pages["page_data"].signals.start_model.connect(self.controllers["ctrl_core"].start_model_thread)
+        self.pages["page_data"].signals.start_anasys.connect(self.controllers["ctrl_core"].start_anasys_thread)
+        self.pages["page_data"].signals.stop_anasys.connect(self.controllers["ctrl_core"].stop_anasys_thread)
+        self.pages["page_data"].signals.pause_anasys.connect(self.controllers["ctrl_core"].pause_anasys_thread)
 
+        self.pages["page_data"].signals.reconnect.connect(self.controllers["ctrl_core"].reconnectMqtt)
+
+        self.controllers["ctrl_core"].t_model_conn.pre_result_feather.connect(self.pages["page_data"].show_results)
 
 
 

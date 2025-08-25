@@ -79,7 +79,7 @@ background-color: rgb(224, 240, 255);
           <property name="frameShadow">
            <enum>QFrame::Raised</enum>
           </property>
-          <layout class="QHBoxLayout" name="horizontalLayout_24" stretch="1,0,0,0,5">
+          <layout class="QHBoxLayout" name="horizontalLayout_24" stretch="1,0,0,0,0,5">
            <item>
             <widget class="QLabel" name="label_15">
              <property name="minimumSize">
@@ -306,10 +306,58 @@ background-color: rgb(224, 240, 255);
             </spacer>
            </item>
            <item>
+            <widget class="QFrame" name="frame_20">
+             <property name="font">
+              <font>
+               <family>Agency FB</family>
+               <pointsize>9</pointsize>
+               <weight>50</weight>
+               <bold>false</bold>
+              </font>
+             </property>
+             <property name="styleSheet">
+              <string notr="true">border-radius:10px;</string>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+             <property name="frameShadow">
+              <enum>QFrame::Raised</enum>
+             </property>
+             <layout class="QHBoxLayout" name="horizontalLayout_28" stretch="0">
+              <property name="spacing">
+               <number>6</number>
+              </property>
+              <property name="topMargin">
+               <number>9</number>
+              </property>
+              <item>
+               <widget class="QPushButton" name="pushButton_mqtt">
+                <property name="font">
+                 <font>
+                  <family>Agency FB</family>
+                  <pointsize>11</pointsize>
+                 </font>
+                </property>
+                <property name="text">
+                 <string>重连MQTT</string>
+                </property>
+                <property name="checkable">
+                 <bool>false</bool>
+                </property>
+                <property name="checked">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
             <widget class="QFrame" name="frame_9">
              <property name="maximumSize">
               <size>
-               <width>400</width>
+               <width>550</width>
                <height>16777215</height>
               </size>
              </property>

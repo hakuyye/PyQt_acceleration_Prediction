@@ -6,6 +6,8 @@
 """
 import time
 import random
+
+import numpy as np
 from paho.mqtt import client as mqtt_client
 from PyQt5.QtCore import QObject, pyqtSignal, QRunnable, QThread, pyqtSlot
 from utils.global_state import GlobalState
@@ -15,6 +17,7 @@ from hal.hardware_manager import HardwareManager
 class ThreadMqttConn(QObject):
     log_signal = pyqtSignal(str)
     sensor_data_json = pyqtSignal(str)
+    showMessage=pyqtSignal(str)
 
     finished = pyqtSignal()
 
@@ -58,7 +61,7 @@ class ThreadMqttConn(QObject):
 
             time.sleep(0.01)  # 保持线程运行
 
-        print("MQTT线程已停止")
+        self.showMessage.emit("MQTT线程已停止")
         self.finished.emit()
         pass
 
@@ -88,9 +91,11 @@ class ThreadMqttConn(QObject):
             client.on_disconnect = self.on_disconnect
 
             client.connect(self.broker, self.port, keepalive=60)
+            self.__gs.mqtt.mqtt_connect=True
             return client
         except Exception as e:
-            print(f"MQTT连接失败: {str(e)}")
+            self.showMessage.emit(f"MQTT连接失败: {str(e)}")
+            self.__gs.mqtt.mqtt_connect = False
             return None
 
     # def subscribe(self,client: mqtt_client):
@@ -120,27 +125,32 @@ class ThreadMqttConn(QObject):
                 # 停止网络循环
                 self.client.loop_stop()
 
-                print("MQTT连接已关闭")
+                self.showMessage.emit("MQTT连接已关闭")
+                self.__gs.mqtt.mqtt_connect = False
             except Exception as e:
-                print(f"关闭MQTT连接时出错: {str(e)}")
+                self.showMessage.emit(f"关闭MQTT连接时出错: {str(e)}")
+                self.__gs.mqtt.mqtt_connect = True
             finally:
                 self.client = None
 
     # 回调函数
     def on_connect(self, client, userdata, flags, rc):
         if rc == 0:
-            print("连接到MQTT代理成功")
+            self.showMessage.emit("连接到MQTT代理成功")
             # 订阅主题
             client.subscribe(self.topic)
 
         else:
-            print(f"连接失败，返回码: {rc}")
+            self.showMessage.emit(f"连接失败，返回码: {rc}")
 
     def on_message(self, client, userdata, msg):
         self.data=msg.payload.decode()
-        print(f"收到消息: {msg.topic} - {self.data}")
+        self.showMessage.emit(f"收到消息: {msg.topic} - {self.data}")
         self.sensor_data_json.emit(self.data)
+
+
 
     def on_disconnect(self, client, userdata, rc):
         if rc != 0:
-            print("意外断开连接")
+            self.showMessage.emit("意外断开连接")
+            self.__gs.mqtt.mqtt_connect = False

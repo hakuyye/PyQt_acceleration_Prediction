@@ -38,6 +38,14 @@ class SignalsDatabase(QObject):
     open_rec = pyqtSignal()
     # close_serial = pyqtSignal()
     close_rec = pyqtSignal()
+    start_model=pyqtSignal()
+    start_anasys=pyqtSignal()
+    stop_anasys=pyqtSignal()
+    pause_anasys=pyqtSignal()
+
+    reconnect=pyqtSignal()
+
+    messageBox=pyqtSignal(str)
     pass
 
 
@@ -119,9 +127,11 @@ class PageDatabase(QWidget):
         self.ui.comboBox_7.currentIndexChanged.connect(self.onSelectionChanged)
 
         self.ui.pushButton_model.clicked.connect(self.load_model)
-        self.ui.pushButton_start.clicked.connect()
-        self.ui.pushButton_stop.clicked.connect()
-        self.ui.pushButton_pause.clicked.connect()
+        self.ui.pushButton_start.clicked.connect(self.start_anasys)
+        self.ui.pushButton_stop.clicked.connect(self.stop_anasys)
+        self.ui.pushButton_pause.clicked.connect(self.pause_anasys)
+
+        self.ui.pushButton_mqtt.clicked.connect(self.reconnect_mqtt)
 
         pass
 
@@ -298,17 +308,20 @@ class PageDatabase(QWidget):
         # event.accept()
 
     def open_serial(self):
-        self.ui.label_12.setText("数据采集中 . . . ")
-        self.open_mqtt_signal=1
-        # self.last_time = time.perf_counter()
-        # self.serial_port=self.__hal.serial.open("COM3",115200,'N')
-        # if self.serial_port!=None:
-        #     print("串口打开成功database")
-        #     # self.signals.open_serial.emit()
-        #     self.signals.open_rec.emit()
-        #     self.timer.start(500)#开启定时器
-        # 并且显示在图标，和数据库中
-        # 保存数据到数据库
+        if self.__gs.mqtt.mqtt_connect:
+            self.ui.label_12.setText("数据采集中 . . . ")
+            self.open_mqtt_signal=1
+        else:
+            self.signals.messageBox.emit("未连接mqtt服务器..")
+            # self.last_time = time.perf_counter()
+            # self.serial_port=self.__hal.serial.open("COM3",115200,'N')
+            # if self.serial_port!=None:
+            #     print("串口打开成功database")
+            #     # self.signals.open_serial.emit()
+            #     self.signals.open_rec.emit()
+            #     self.timer.start(500)#开启定时器
+            # 并且显示在图标，和数据库中
+            # 保存数据到数据库
         pass
 
     def close_serial(self):
@@ -404,9 +417,23 @@ class PageDatabase(QWidget):
             self.ui.label_18.setText(str(rate))  # 采样率
 
         data = json.loads(mqtt_data)
+
+        self.__gs.mqtt.data_cache_300['create_at'] = np.roll(self.__gs.mqtt.data_cache_300['create_at'], -1)  # 将数据向左滚动90个位置
+        self.__gs.mqtt.data_cache_300['create_at'][-1] = data["created_at"] # 表示该列表第0行的最后一个元素
+        self.__gs.mqtt.data_cache_300['acc_x'] = np.roll(self.__gs.mqtt.data_cache_300['acc_x'], -1)
+        self.__gs.mqtt.data_cache_300['acc_x'][-1] = data["acc"]["acc[x]"]
+        self.__gs.mqtt.data_cache_300['acc_y'] = np.roll(self.__gs.mqtt.data_cache_300['acc_y'], -1)
+        self.__gs.mqtt.data_cache_300['acc_y'][-1] = data["acc"]["acc[y]"]
+        self.__gs.mqtt.data_cache_300['acc_z'] = np.roll(self.__gs.mqtt.data_cache_300['acc_z'], -1)
+        self.__gs.mqtt.data_cache_300['acc_z'][-1] = data["acc"]["acc[z]"]
+
+        if self.__gs.mqtt.data_cache_300['create_at'][0]!=0:
+            self.__gs.model.start_predict=True#可以预测数据
+
         for row, (name, config) in enumerate(self.sensors.items()):
             if name=='x轴加速度':
                 value=float(data["acc"]["acc[x]"])
+
                 # acc_data.append(value)
             elif name=='y轴加速度':
                 value = float(data["acc"]["acc[y]"])
@@ -547,87 +574,74 @@ class PageDatabase(QWidget):
 
 
 
-    def load_model(self,model_path):
+    def load_model(self):
         # 加载模型
         try:
-            model_data = joblib.load(model_path)
+            #可以加入寻找文件位置-----------------------------------------------------------------------------------
+            model_data = joblib.load('model.pkl')
             self.__gs.model.ex_model = model_data['model']
             self.__gs.model.scaler = model_data['scaler']
             self.__gs.model.label_encoder = model_data['label_encoder']
             self.__gs.model.feature_columns = model_data['feature_columns']
+            self.ui.label_15.setStyleSheet('border:2px solid #7be7ff;')#方框设置为蓝色
             self.__gs.model.moael_loaded=True
+            self.signals.start_model.emit()
         except Exception as e:
             self.__gs.model.moael_loaded = False
             raise ValueError(f"加载模型失败: {str(e)}")
 
-    def predict_new_data(self, new_data):
-        """
-        使用训练好的模型预测新数据
+    def start_anasys(self):
+        if self.__gs.model.moael_loaded:
+            if self.__gs.mqtt.mqtt_connect:
 
-        参数:
-        model_path: 模型文件路径(.pkl)
-        new_data: 新数据DataFrame，需要包含x_acc, y_acc, z_acc, created_at列
+                self.ui.label_15.setStyleSheet('border:2px solid #73e5b6;')
+                self.signals.start_anasys.emit()
+            else:
+                self.ui.pushButton_stop.setChecked(True)
+                self.signals.messageBox.emit("mqtt未连接")
+        else:
+            self.ui.pushButton_stop.setChecked(True)
+            self.ui.label_15.setStyleSheet('border:2px solid #d05e5e;')
+            self.signals.messageBox.emit("请导入模型")
+        pass
+    def stop_anasys(self):
+        if self.__gs.model.moael_loaded:
+            self.ui.label_15.setStyleSheet('border:2px solid #7be7ff;')
 
-        返回:
-        预测结果和概率
-        """
-        # 复制数据以避免修改原始数据
-        data = new_data.copy()# ===================================子线程---采集数据，实时分析
+            for key in self.__gs.mqtt.data_cache_300:#数据清零
+                self.__gs.mqtt.data_cache_300[key] = [0.0] * 300
+            self.__gs.model.start_predict=False
 
-        # 预处理新数据（与训练时相同的步骤）
-        # 处理时间戳
-        data['created_at'] = pd.to_numeric(data['created_at'].str.replace("'", ""), errors='coerce')
+            self.signals.stop_anasys.emit()
+        else:
+            self.ui.pushButton_stop.setChecked(True)
+            self.ui.label_15.setStyleSheet('border:2px solid #d05e5e;')
+            self.signals.messageBox.emit("请导入模型")
+        pass
 
-        # 创建时间特征
-        data['datetime'] = pd.to_datetime(data['created_at'], unit='ms')
-        data['hour'] = data['datetime'].dt.hour
-        data['minute'] = data['datetime'].dt.minute
-        data['second'] = data['datetime'].dt.second
+    def pause_anasys(self):
+        if self.__gs.model.moael_loaded:
+            self.ui.label_15.setStyleSheet('border:2px solid #7be7ff;')
+            self.signals.pause_anasys.emit()
+        else:
+            self.ui.pushButton_stop.setChecked(True)
+            self.ui.label_15.setStyleSheet('border:2px solid #d05e5e;')
+            self.signals.messageBox.emit("请导入模型")
+        pass
+    def reconnect_mqtt(self):
+        self.signals.reconnect.emit()
+        pass
 
-        # 计算时间差（以秒为单位）
-        data['time_diff'] = data['created_at'].diff().fillna(0) / 1000  # 转换为秒
+    def show_results(self,feather):
+        print(feather[['id', 'x_acc', 'y_acc', 'z_acc', 'predicted_label']])
+        print("\n详细概率:")
+        for idx, row in feather.iterrows():
+            print(f"\n样本 {row['id']} 的预测概率:")
+            for label in ['静止', '走路', '跑步', '下蹲', '上楼', '下楼']:
+                if f'prob_{label}' in row:
+                    print(f"  {label}: {row[f'prob_{label}']:.4f}")
 
-        # 计算加速度的统计特征
-        data['acc_magnitude'] = np.sqrt(data['x_acc'] ** 2 + data['y_acc'] ** 2 + data['z_acc'] ** 2)
-
-        # 创建滚动窗口特征
-        window_size = 5
-        for col in ['x_acc', 'y_acc', 'z_acc', 'acc_magnitude']:
-            data[f'{col}_mean'] = data[col].rolling(window=window_size).mean()
-            data[f'{col}_std'] = data[col].rolling(window=window_size).std()
-            data[f'{col}_max'] = data[col].rolling(window=window_size).max()
-            data[f'{col}_min'] = data[col].rolling(window=window_size).min()
-
-        # 填充滚动窗口产生的NaN值
-        data = data.fillna(method='bfill')
-
-        # 确保所有必要的特征列都存在
-        missing_cols = set(self.feature_columns) - set(data.columns)
-        for col in missing_cols:
-            data[col] = 0  # 添加缺失的特征列并填充默认值
-
-        # 选择正确的特征列
-        X_new = data[self.feature_columns]
-
-        # 标准化
-        X_new_scaled = self.scaler.transform(X_new)
-
-        # 预测
-        predictions_encoded = self.model.predict(X_new_scaled)
-        predictions = self.label_encoder.inverse_transform(predictions_encoded)
-
-        # 预测概率
-        probabilities = self.model.predict_proba(X_new_scaled)
-
-        # 创建包含预测结果的DataFrame
-        result_df = data.copy()
-        result_df['predicted_label'] = predictions
-
-        # 添加每个类别的概率
-        for i, class_name in enumerate(self.label_encoder.classes_):
-            result_df[f'prob_{class_name}'] = probabilities[:, i]
-
-        return result_df
+        pass
 
     # 示例：如何使用预测函数
     # if __name__ == "__main__":

@@ -2,7 +2,7 @@
 import sys
 
 from PyQt5.QtCore import QThreadPool, QDateTime, Qt
-from PyQt5.QtWidgets import QApplication, QMainWindow, QVBoxLayout, QMessageBox
+from PyQt5.QtWidgets import QApplication, QMainWindow, QVBoxLayout, QMessageBox, QStatusBar, QLabel
 
 from controllers.controller_core import ControllerCore
 from pages.page_database import PageDatabase
@@ -72,6 +72,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.__hal = HardwareManager()
         self.threadpool = QThreadPool()
 
+        self.status_bar = QStatusBar()
+        self.setStatusBar(self.status_bar)
+
         # main界面需要被子模块操作的控件，传入子模块
         self.dict_main_widgets = {
             "lb_disp_navi_time": self.lb_disp_navi_time,#ui界面的控件
@@ -106,6 +109,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.pb_navi_about.clicked.connect(lambda: self.stackedWidget.setCurrentIndex(1))
         self.pb_navi_homework.clicked.connect(lambda: self.stackedWidget.setCurrentIndex(2))
 
+        self.pages["page_data"].signals.messageBox.connect(lambda message:QMessageBox.warning(self, "警告", message))
+        self.controllers["ctrl_core"].t_mqtt_conn.showMessage.connect(lambda message:self.status_bar.showMessage(message, 3000) )
+
         self.pb_quit.clicked.connect(self.closeEvent)
 
         self.pb_navi_home.setChecked(True)
@@ -124,6 +130,10 @@ class MainWindow(QMainWindow, Ui_MainWindow):
             if "mqtt_conn" in self.controllers["ctrl_core"].dict_thread_pool:
                 if self.controllers["ctrl_core"].dict_thread_pool["mqtt_conn"]["thread"].isRunning():
                     self.controllers["ctrl_core"].thread_stop("mqtt_conn")
+
+            if "model_conn" in self.controllers["ctrl_core"].dict_thread_pool:
+                if self.controllers["ctrl_core"].dict_thread_pool["model_conn"]["thread"].isRunning():
+                    self.controllers["ctrl_core"].thread_stop("model_conn")
 
             app = QApplication.instance()
             app.quit()
